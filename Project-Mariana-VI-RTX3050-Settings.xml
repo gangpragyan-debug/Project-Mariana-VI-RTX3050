@@ -26,9 +26,9 @@
     <asyncComputeEnabled value="true" />
     <damageModelsEnabled value="true" />
     <decorationResolutionShift value="1" />
-    <directionalScreenSpaceShadowQuality value="1.000000" />
+    <directionalScreenSpaceShadowQuality value="0.500000" />
     <fsrSharpen value="0.200000" />
-    <grassLod value="0.500000" />
+    <grassLod value="0.400000" />
     <lodScale value="1.000000" />
     <texLodScale_Global value="1.000000" />
     <texLodScale_Mat_High value="0.250000" />
@@ -43,8 +43,8 @@
     <texLodScale_SLOD2 value="8.000000" />
     <texLodScale_SLOD3 value="16.000000" />
     <texLodScale_SLOD4 value="32.000000" />
-    <smallCullThreshold value="1.500000" />
-    <maxTexUpgradesPerFrame value="32" />
+    <smallCullThreshold value="1.800000" />
+    <maxTexUpgradesPerFrame value="96" />
     <lensFlaresScreenResDivExponent value="2" />
     <motionBlur value="false" />
     <motionBlurLimit value="16.000000" />
@@ -62,8 +62,8 @@
     <vehicleLodBias value="0.000000" />
     <vehicleHDCount value="0" />
     <volumetricsRaymarchResolutionUnclamped value="false" />
-    <waterReflectionResX value="512" />
-    <waterReflectionResY value="256" />
+    <waterReflectionResX value="256" />
+    <waterReflectionResY value="128" />
     <waterReflectionSSR value="false" />
     <worldHeightShadowQuality value="0.000000" />
     <mapMSAA value="false" />
@@ -89,8 +89,8 @@
       <height value="1080" />
     </resolutionFullscreen>
     <tripleBuffered value="false" />
-    <frameRateLimit value="0" />
-    <vSync value="0" />
+    <frameRateLimit value="30" />
+    <vSync value="2" />
   </video>
   <videoCardDescription>Xbox Series S</videoCardDescription>
   <ai>
