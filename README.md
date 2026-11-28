@@ -41,6 +41,7 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | :--- | :---: | :--- |
 | **Boot & Loading Menus** | **OPERATIONAL** | **100 – 120 FPS** (`VICTORY_FRAME_INTERVAL_US=8333`), instantaneous UI responsiveness |
 | **In-Game 3D World** | **LOADED** | Fully rendered 3D geometry across Lucia's prison intro, diner sequence, and exterior prologue street sequences |
+| **Facial & Hair Lighting** | **FIXED** | Eyebrow white glare eliminated (`VICTORY_AMBIENT_SPECULAR_ALPHA=0`), green/black glitch pixels eliminated (`VICTORY_AMBIENT_SHADE=0.6,0.15`) |
 | **Character & NPC Mesh Fidelity** | **FIXED** | High-poly meshes restored (`texLodScale_Mat_High=1.0`, `smallCullThreshold=0.8`, `VICTORY_WC_NO_BACK=0`); eliminated blocky/low-LOD mobile models |
 | **Shader & Black Surface Fix** | **FIXED** | Extended wait budget to 3000ms (`VICTORY_PIPELINE_WAIT_MS=3000`) across 4 compilation workers; zero dropped draw calls |
 | **Wall & Environment Textures** | **FIXED** | Walls, roads, buildings, and ground textures fully mapped without zero-fill gaps (`VICTORY_TEXTURE_NO_WAIT=0`) |
@@ -48,46 +49,38 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | **Stability & Endurance** | **VERIFIED** | **18+ minutes of uninterrupted continuous gameplay** through the prologue police chase without crashes |
 | **Audio Engine** | **OPERATIONAL** | XAudio2 / streaming audio fully active; dialogue, ambient Foley, sirens, and vehicle audio stream cleanly |
 | **Shader & PSO Compilation** | **PRIMED** | **25,760 DXIL translated shaders** + **7,361 pre-warmed host PSOs** (360.0 MB host pipeline library, 3,024 early boot pipelines) compiled directly on the RTX 3050 |
-| **Lighting Refinement** | **OPTIMIZED** | Screen-space ambient occlusion, contact crease shading, and specular reflections active; atmospheric fog injection disabled |
-| **Memory Efficiency** | **OPTIMIZED** | Strict 5120 MB VRAM ceiling, LRU descriptor eviction at 80% capacity, automated 10-second suballocator heap trimming |
-| **Target In-Game Performance** | **ACTIVE** | **40+ FPS Target** (via DLSS Performance 540p internal rendering + 2X FSR 3 Frame Generation) |
+| **Target In-Game Performance** | **ACTIVE** | **40+ FPS Target** (via DLSS Performance 540p Model K internal rendering + 2X FSR 3 Frame Generation) |
 
 ---
 
 ## 🔬 Technical Architecture & Deep-Dive Optimizations
 
-### 1. Eliminating Black Surfaces & Shader Drops (`VICTORY_PIPELINE_WAIT_MS=3000`)
-- **The Bug**: RAGE and D3D12 dynamically request new PSO combinations during camera pans and new exterior zones. When `VICTORY_PIPELINE_WAIT_MS` defaulted to 500 ms, any complex pixel or mesh shader taking longer than 500 ms to compile was dropped by the host compiler (`p.made.get()?.as_ref()` returned `None`). Dropped shaders resulted in completely black assets, unlit walls, and missing scenery.
-- **The Fix**: Raised `VICTORY_PIPELINE_WAIT_MS=3000` with `VICTORY_PIPELINE_WORKERS=4` and shared waiting enabled. Shaders are allocated up to 3 seconds to compile in the background without dropping draw calls, preventing black geometry.
+### 1. Eliminating Facial Glitches & White Eyebrows
+- **White Eyebrows / Eyelashes Fix (`VICTORY_AMBIENT_SPECULAR_ALPHA=0`)**: Eyebrows and facial hair are rendered on alpha-tested cutout hair cards. When specular sky reflection was evaluated for alpha cards, sky radiance was injected onto the hair, turning eyebrows metallic white. Setting `VICTORY_AMBIENT_SPECULAR_ALPHA=0` disables specular sky radiance on alpha-tested hair cards, restoring natural dark eyebrows.
+- **Green / Black Pixel Glitch Fix (`VICTORY_AMBIENT_SHADE=0.6,0.15`)**: A large 80 cm crease radius caused normal dot-product flipping across facial depth discontinuities, causing pixelated green/black glitch patches. Replacing it with a 15 cm micro-crease provides soft, clean contact occlusion.
+- **DLSS Model K Preset (`VICTORY_DLSS_PRESET=k`)**: Employs NVIDIA's neural network Model K, specifically trained to reconstruct thin facial features, hair strands, and edges without temporal smearing.
 
-### 2. Character Model & NPC Mesh Quality Restoration
-- **The Bug**: In previous configurations, characters, Lucia, and pedestrians periodically degraded into flat, low-poly polygonal shapes resembling basic mobile games ("dude theft games").
-- **The Causes**:
-  - `smallCullThreshold` was set to `1.800000`, aggressively culling small facial meshes, fingers, accessories, and hair, forcing models into distant low-LOD dummy meshes.
-  - `texLodScale_Mat_High` was set to `0.250000`, downscaling character skin and clothing textures to 25% resolution.
-- **The Fixes**:
-  - Reduced `smallCullThreshold` to `0.800000`, preserving detailed character geometry and attachments.
-  - Restored `texLodScale_Mat_High` to `1.000000` and `texLodScale_Mat_Med` to `1.000000` for full 1080p skin diffuse and normal maps.
-  - Set `VICTORY_WC_NO_BACK=0` to ensure CPU/compute skeletal vertex deformation writes are properly synchronized.
-  - Set `VICTORY_JOIN_PARTS=8` and `VICTORY_THIN=1` to optimize draw call dispatching across CPU threads.
+### 2. Belobug Integration Architecture
+- `VIctory-NVIDIA` is the unified codebase that **already directly integrates and merges all of Belobug's (`Belobug/VIctory-Belobug-AMD`) breakthroughs**:
+  - Belobug sync heaps and mark tracking (`descriptor.rs`, `heap_marks.rs`)
+  - Belobug descriptor table compare optimizations (`15ab94e`, `a284ca7`)
+  - Belobug ambient light estimate and probe garbage filtering (`ambient.rs`)
+  - Belobug prelude texture uploads (`texture.rs`)
+  - Belobug screen pass pipeline handling (`pipeline/host.rs`)
+- On top of Belobug's foundation, `VIctory-NVIDIA` adds Tensor Core DLSS, FSR 3 optical flow frame generation, and Stage 2 submission relay for NVIDIA Ampere architecture.
 
-### 3. Dual-GPU Architecture & Adapter Locking (`VICTORY_ADAPTER=nvidia`)
-- Locked `VICTORY_ADAPTER=nvidia` across `victory-settings.txt` and all launch scripts. The Direct3D 12 device is strictly constructed on the NVIDIA GeForce RTX 3050 with full access to 6GB GDDR6 VRAM and Tensor Cores. The AMD Radeon GPU handles the lightweight task of presenting backbuffers to the screen.
+### 3. GPU Performance & PhysX Optimization
+- In NVIDIA Control Panel, setting **PhysX Processor** to **GeForce RTX 3050 Laptop GPU** forces the NVIDIA driver context to remain active and prevents CPU physics downclocking.
+- Windows Graphics Performance Preference is registered via `Project-Mariana-VI-RTX3050-TDR-Fix.reg` to enforce `GpuPreference=2` (High Performance GPU).
 
-### 4. Full Texture Synchronization (`VICTORY_TEXTURE_NO_WAIT=0`)
-- With `VICTORY_TEXTURE_NO_WAIT=0`, textures wait for synchronized title memory writes, preventing zero-filled gray wall or skin surfaces.
+### 4. Eliminating Black Surfaces & Shader Drops (`VICTORY_PIPELINE_WAIT_MS=3000`)
+- RAGE and D3D12 dynamically request new PSO combinations during camera pans and new exterior zones. Raised `VICTORY_PIPELINE_WAIT_MS=3000` with `VICTORY_PIPELINE_WORKERS=4` so shaders have up to 3 seconds to compile in the background without dropping draw calls.
 
-### 5. Stage 2 Submission Relay (`VICTORY_RELAY=2`, `VICTORY_RELAY_COPY=1`)
-- Stage 2 Exact Sequencing ensures that GPU memory reads only wait for their specific flight dependencies rather than stalling the entire pipeline, preventing GPU deadlocks (`0x887A0007`).
-
-### 6. The 40 FPS Scaling Engine: DLSS + FSR 3 / MFG Frame Generation
-1. **NVIDIA DLSS Super Resolution**:
-   - Internal render resolution: **960 × 540 (540p Performance Mode)**.
-   - Reconstructed to: **1920 × 1080 (1080p SDR)** using RTX 3050 Tensor Cores.
-   - Cuts base rasterization cost by **44%**, achieving 20–22 FPS native render performance.
-2. **AMD FSR 3 / MFG Unlocker Frame Generation**:
-   - Multiplies output frames by **2X** using GPU optical flow vectors (`VICTORY_FRAMEGEN_X=2`, `VICTORY_FSR_FRAMEGEN=1`).
-   - Elevates total output rate to a fluid **40+ FPS**.
+### 5. High-Fidelity Character Mesh Restoration
+- Reduced `smallCullThreshold` to `0.800000`, preserving detailed character geometry and attachments.
+- Restored `texLodScale_Mat_High` to `1.000000` and `texLodScale_Mat_Med` to `1.000000` for full 1080p skin diffuse and normal maps.
+- Set `VICTORY_WC_NO_BACK=0` to ensure CPU/compute skeletal vertex deformation writes are properly synchronized.
+- Set `VICTORY_JOIN_PARTS=8` and `VICTORY_THIN=1` to optimize draw call dispatching across CPU threads.
 
 ---
 
@@ -118,12 +111,11 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
                                                   │
                                                   ▼
 +-------------------------------------------------------------------------------------------------------+
-| PHASE 4: HIGH-FIDELITY CHARACTER MESHES, BLACK SURFACE ELIMINATION & DUAL-GPU LOCK (CURRENT)          |
+| PHASE 4: BELOBUG MERGE, NATURAL FACIAL SHADING & DUAL-GPU LOCK (CURRENT)                              |
 | - Milestones: 18 minutes uninterrupted gameplay; exterior sequences reached with full geometry.       |
-| - Fixes: Restored full character mesh fidelity (smallCullThreshold=0.8, texLodScale_Mat_High=1.0);   |
-|          extended pipeline budget to 3000ms (VICTORY_PIPELINE_WAIT_MS=3000) to eliminate black        |
-|          shader drops; locked rendering to NVIDIA RTX 3050 (VICTORY_ADAPTER=nvidia);                  |
-|          enforced Stage 2 Relay and 16ms staging for rock-solid 40+ FPS.                              |
+| - Fixes: Eliminated white eyebrows (VICTORY_AMBIENT_SPECULAR_ALPHA=0) and green pixel glitch;         |
+|          restored high-poly meshes (smallCullThreshold=0.8); extended pipeline budget to 3000ms;       |
+|          applied DLSS Model K; locked rendering to NVIDIA RTX 3050 (VICTORY_ADAPTER=nvidia).          |
 +-------------------------------------------------------------------------------------------------------+
 ```
 
@@ -136,7 +128,7 @@ Project-Mariana-VI-RTX3050/
 ├── README.md                                  # Complete Technical Guide & Performance Report
 ├── Project-Mariana-VI-RTX3050-Launcher.cmd   # 1-Click Optimized Batch Launcher (40 FPS Profile)
 ├── Project-Mariana-VI-RTX3050-Launcher.ps1   # Advanced PowerShell Launcher with DLSS/FG Switches
-├── Project-Mariana-VI-RTX3050-TDR-Fix.reg    # Windows Graphics Timeout Delay Registry Fix
+├── Project-Mariana-VI-RTX3050-TDR-Fix.reg    # Windows Graphics Timeout Delay & GPU Preference Fix
 ├── Project-Mariana-VI-RTX3050-Settings.xml   # Tuned RAGE Engine Settings File
 └── .gitignore                                 # Git Ignore Rules
 ```
@@ -145,16 +137,20 @@ Project-Mariana-VI-RTX3050/
 
 ## 🛠️ Installation & Quick Start
 
-### Step 1: Apply the TDR Registry Fix (Mandatory)
-Double-click `Project-Mariana-VI-RTX3050-TDR-Fix.reg`, click **Yes** to merge the 60-second timeout, and restart your PC.
+### Step 1: Apply the TDR & High Performance GPU Fix (Mandatory)
+Double-click `Project-Mariana-VI-RTX3050-TDR-Fix.reg`, click **Yes** to merge the 60-second timeout and force High-Performance GPU selection for `victory.exe`, and restart your PC.
 
-### Step 2: Copy the Optimized Settings Profile
-Copy `Project-Mariana-VI-RTX3050-Settings.xml` to your local game data directory:
+### Step 2: Set NVIDIA PhysX & Power Management
+1. Open **NVIDIA Control Panel**.
+2. Go to **Set PhysX Configuration** $\to$ set Processor to **GeForce RTX 3050 Laptop GPU**.
+3. Go to **Manage 3D Settings** $\to$ set **Power Management Mode** to **Prefer Maximum Performance**.
+
+### Step 3: Copy the Optimized Settings Profile
 ```powershell
 Copy-Item "Project-Mariana-VI-RTX3050-Settings.xml" "C:\victory-data\7952987A\storage\settings\settings.xml" -Force
 ```
 
-### Step 3: Launch the Game (40 FPS Profile)
+### Step 4: Launch the Game (40 FPS Profile)
 Double-click `Project-Mariana-VI-RTX3050-Launcher.cmd` or run via PowerShell:
 
 ```powershell

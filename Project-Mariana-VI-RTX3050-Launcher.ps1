@@ -67,8 +67,9 @@ $marianaSettings = @{
     VICTORY_AMBIENT = '0.8'
     VICTORY_AMBIENT_ONCE = '1'
     VICTORY_AMBIENT_AIR = '0'
-    VICTORY_AMBIENT_SHADE = '1.2,0.8'
+    VICTORY_AMBIENT_SHADE = '0.6,0.15'
     VICTORY_AMBIENT_SPECULAR = '1'
+    VICTORY_AMBIENT_SPECULAR_ALPHA = '0'
     VICTORY_EARLY_DEPTH = '1'
     VICTORY_WATER_LIGHT = '0'
     VICTORY_VRAM_BUDGET_MB = '5120'
@@ -79,6 +80,11 @@ $marianaSettings = @{
     VICTORY_ALLOCATOR_TRIM = '1'
     VICTORY_ALLOCATOR_TRIM_S = '10'
     VICTORY_BUDGET_PACK = '1'
+    VICTORY_DLSS = '1'
+    VICTORY_DLSS_MODE = 'performance'
+    VICTORY_DLSS_PRESET = 'k'
+    VICTORY_FSR_FRAMEGEN = '1'
+    VICTORY_FRAMEGEN_X = '2'
     VICTORY_MFG_UNLOCKER = '1'
     VICTORY_MENU_S_RES = '540'
     VICTORY_MENU_FPS = '1000'
@@ -111,9 +117,9 @@ Write-Host " PROJECT MARIANA: Launching GTA VI (40 FPS Ultimate)" -ForegroundCol
 Write-Host " Hardware: AMD Ryzen 5 6600H | RTX 3050 6GB | 16GB RAM" -ForegroundColor Yellow
 Write-Host " Adapter: Locked to NVIDIA GeForce RTX 3050 (AMD iGPU Displays)" -ForegroundColor Yellow
 Write-Host " Profile: $(if ($SeriesS) { 'Xbox Series S (1080p target, 540p internal, No RT)' } else { 'Xbox Series X' })" -ForegroundColor Yellow
-Write-Host " Scaling: DLSS $Dlss + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
+Write-Host " Scaling: DLSS $Dlss (Model K) + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
+Write-Host " Facial Lighting: Micro-Crease 15cm + SPECULAR_ALPHA=0 (Clean Brow/Eyes)" -ForegroundColor Yellow
 Write-Host " Characters: Full Hero/NPC Mesh Fidelity (NO_WAIT=0, THIN=1, JOIN_PARTS=8)" -ForegroundColor Yellow
-Write-Host " Pipelines: 3000ms Wait Budget, 4 Workers (Prevents Black Shader Drops)" -ForegroundColor Yellow
 Write-Host " Stability: Stage 2 Relay (RELAY=2, RELAY_COPY=1) - Crash Proof" -ForegroundColor Yellow
 Write-Host " Memory: 5120MB VRAM Cap | LRU Eviction | Suballocator Trim" -ForegroundColor Yellow
 Write-Host " Render: Early-Z Rejection | Stage 2 Relay | Clear Atmosphere" -ForegroundColor Yellow

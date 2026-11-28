@@ -6,8 +6,8 @@ echo          PROJECT MARIANA: GTA VI - NVIDIA RTX 3050 6GB PROFILE
 echo  Target: 40+ FPS Playable Gameplay (Series S 1080p Ultra-Optimized)
 echo  Hardware: AMD Ryzen 5 6600H ^| NVIDIA RTX 3050 6GB Laptop GPU ^| 16GB RAM
 echo  Adapter: Locked to NVIDIA RTX 3050 (AMD Radeon Handles Display Output)
-echo  Graphics: DLSS Performance (540p -^> 1080p) + 2X FSR 3 / MFG Frame Gen
-echo  Characters: Full Hero/NPC Mesh Fidelity (NO_WAIT=0, THIN=1, JOIN_PARTS=8)
+echo  Graphics: DLSS Performance (540p -^> 1080p, Preset K) + 2X Frame Gen
+echo  Faces & Eyes: Natural Brow/Lash Alpha (SPECULAR_ALPHA=0, Micro-Shade 15cm)
 echo  Pipelines: 3000ms Wait Budget, 4 Workers (Prevents Black Shader Drops)
 echo  Stability: Stage 2 Relay (RELAY=2, RELAY_COPY=1) - Crash Proof
 echo  Keys: F1 (Settings Menu), F3 (Stats Panel)
@@ -23,12 +23,13 @@ set "VICTORY_STREAMLINE_DIR=C:\Users\rauta\AppData\Local\victory\nvidia-sdk\Stre
 set "VICTORY_FIDELITYFX_DIR=C:\Users\rauta\AppData\Local\victory\amd-fidelityfx"
 set "VICTORY_MFG_DIR=C:\Users\rauta\AppData\Local\victory\mfg-unlocker"
 
-:: 3. Outside World Lighting & Atmosphere (Natural, Crystal Clear, Contact Crease Shadows)
+:: 3. Outside World Lighting & Atmosphere (Natural, Crystal Clear, Micro Crease Shadows)
 set VICTORY_AMBIENT=0.8
 set VICTORY_AMBIENT_ONCE=1
 set VICTORY_AMBIENT_AIR=0
-set VICTORY_AMBIENT_SHADE=1.2,0.8
+set VICTORY_AMBIENT_SHADE=0.6,0.15
 set VICTORY_AMBIENT_SPECULAR=1
+set VICTORY_AMBIENT_SPECULAR_ALPHA=0
 set VICTORY_EARLY_DEPTH=1
 
 :: 4. Character, Face, Wall & World Textures (NO_WAIT=0 Ensures Full Texture Writes, No Gray Polygons)
@@ -74,9 +75,10 @@ set VICTORY_JOIN_COPIES=1
 :: 8. Fast Render & Throughput Boosters (Saves ~15ms GPU Render Time per Frame)
 set VICTORY_WATER_LIGHT=0
 
-:: 9. DLSS Super Resolution (Tensor Core 540p -> 1080p SDR)
+:: 9. DLSS Super Resolution (Tensor Core 540p -> 1080p SDR, Model Preset K)
 set VICTORY_DLSS=1
 set VICTORY_DLSS_MODE=performance
+set VICTORY_DLSS_PRESET=k
 set VICTORY_MENU_S_RES=540
 
 :: 10. Frame Generation (FSR 3 / MFG Optical Flow for 2X Display FPS - Target: 40+ FPS)
