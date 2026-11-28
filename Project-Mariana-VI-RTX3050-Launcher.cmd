@@ -1,0 +1,81 @@
+@echo off
+setlocal enabledelayedexpansion
+
+echo =======================================================================
+echo          PROJECT MARIANA: GTA VI - NVIDIA RTX 3050 6GB PROFILE
+echo  Target: 40+ FPS Playable Gameplay (Series S 1080p Target)
+echo  Hardware: AMD Ryzen 5 6600H ^| NVIDIA RTX 3050 6GB Laptop GPU ^| 16GB RAM
+echo  Graphics: DLSS Performance (540p -^> 1080p) + 2X FSR 3 / MFG Frame Gen
+echo  Atmosphere: Clear Air (Fog Injection Off), Ambient Crease Shadows, SSR Specular
+echo  Keys: F1 (Settings Menu), F3 (Stats Panel)
+echo =======================================================================
+
+cd /d "C:\VIctory-NVIDIA-main"
+
+:: 1. External SDK Directories for DLSS & FSR 3
+set "VICTORY_STREAMLINE_DIR=C:\Users\rauta\AppData\Local\victory\nvidia-sdk\Streamline\bin\x64"
+set "VICTORY_FIDELITYFX_DIR=C:\Users\rauta\AppData\Local\victory\amd-fidelityfx"
+set "VICTORY_MFG_DIR=C:\Users\rauta\AppData\Local\victory\mfg-unlocker"
+
+:: 2. Outside World Lighting & Atmosphere (Natural, Clear, Grounded Shadows)
+set VICTORY_AMBIENT=0.75
+set VICTORY_AMBIENT_ONCE=1
+set VICTORY_AMBIENT_AIR=0
+set VICTORY_AMBIENT_SHADE=1.2,0.8
+set VICTORY_AMBIENT_SPECULAR=1
+set VICTORY_EARLY_DEPTH=1
+
+:: 3. Character, NPC & Outside Asset Streaming
+set VICTORY_WC_NO_BACK=0
+set VICTORY_THIN=0
+set VICTORY_JOIN_PARTS=1
+set VICTORY_ASYNC_SUBMIT=1
+set VICTORY_SHOW_NEW_LATER=0
+set VICTORY_LEAVE_OUT=
+set VICTORY_TEXTURE_NO_WAIT=0
+set VICTORY_TEXTURE_STAGE_MS=48
+set VICTORY_BAKE_TEXTURES_MS=5000
+
+:: 4. Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
+set VICTORY_RELAY=2
+set VICTORY_RELAY_COPY=1
+set VICTORY_WIDE_BACK=1
+set VICTORY_CARD_STEPS=2
+set VICTORY_CARD_AWAKE=1
+set VICTORY_CARD_BUFFERS_MIN_KB=64
+set VICTORY_INDIRECT_WINDOW=1
+set VICTORY_INDIRECT_BATCH=2
+set VICTORY_UPLOAD_AHEAD=1
+set VICTORY_SHOW_AFTER=1
+set VICTORY_MAP_THREADS=1
+
+:: 5. Performance: Skip Heavy Water Volumetrics (~15 ms GPU Time Saved)
+set VICTORY_WATER_LIGHT=0
+
+:: 6. DLSS Tensor Core Upscaling (540p -> 1080p)
+set VICTORY_DLSS=1
+set VICTORY_DLSS_MODE=performance
+set VICTORY_MENU_S_RES=540
+
+:: 7. Frame Generation (FSR 3 / MFG Frame Gen for 2X Display FPS to achieve 40+ FPS)
+set VICTORY_FSR_FRAMEGEN=1
+set VICTORY_FRAMEGEN_X=2
+set VICTORY_MFG_UNLOCKER=1
+set VICTORY_TEXTURE_ROOM_PERCENT=80
+
+:: 8. VRAM Management (6GB VRAM Budget)
+set VICTORY_SOFT_VIEWS=copies
+set VICTORY_SLOT_EVICT=1
+set VICTORY_ALLOCATOR_TRIM=1
+set VICTORY_BUDGET_PACK=1
+
+:: 9. Console Profile & Execution
+set VICTORY_NATIVE_1440P=
+set VICTORY_RENDER_1080P=
+set VICTORY_MENU_CONSOLE=series-s
+set VICTORY_MENU_FPS=1000
+
+echo Starting executable with Project Mariana 40 FPS Profile...
+.\target\release\victory.exe run "C:\Users\rauta\Downloads\GTA6.Xbox.v1.0.2.1-CYBERLEEK\game_scarlett_master.exe" --console series-s --execute
+
+endlocal

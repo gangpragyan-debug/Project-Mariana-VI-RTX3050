@@ -1,0 +1,12 @@
+# Project Mariana .gitignore
+target/
+*.bin
+*.rpf
+*.iso
+*.dmp
+*.log
+*.tmp
+*.pdb
+*.cache
+.vscode/
+.idea/
