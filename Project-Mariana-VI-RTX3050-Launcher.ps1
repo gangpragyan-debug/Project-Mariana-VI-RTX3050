@@ -47,16 +47,38 @@ $env:VICTORY_LEAVE_OUT = ''
 $env:VICTORY_TEXTURE_NO_WAIT = '0'
 $env:VICTORY_TEXTURE_STAGE_MB = '256'
 $env:VICTORY_BAKE_TEXTURES_MS = '5000'
+$env:VICTORY_TEXTURE_KEEP = '1'
 
-# Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
+# Direct3D 12 Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
 $env:VICTORY_RELAY = '2'
 $env:VICTORY_RELAY_COPY = '1'
+$env:VICTORY_WIDE_BACK = '1'
+$env:VICTORY_CARD_STEPS = '2'
+$env:VICTORY_CARD_AWAKE = '1'
+$env:VICTORY_CARD_BUFFERS_MIN_KB = '64'
+$env:VICTORY_INDIRECT_WINDOW = '1'
+$env:VICTORY_INDIRECT_BATCH = '2'
+$env:VICTORY_UPLOAD_AHEAD = '1'
+$env:VICTORY_SHOW_AFTER = '1'
+$env:VICTORY_MAP_THREADS = '1'
+$env:VICTORY_JOIN_COPIES = '1'
 
-# 40 FPS Performance Boosters
+# 40 FPS Fast Render & Throughput Boosters
 $env:VICTORY_WATER_LIGHT = '0'
 $env:VICTORY_MFG_UNLOCKER = '1'
 $env:VICTORY_MENU_S_RES = '540'
 $env:VICTORY_MENU_FPS = '1000'
+$env:VICTORY_TEXTURE_ROOM_PERCENT = '82'
+
+# Advanced 6GB VRAM Memory Management & Suballocator Packing
+$env:VICTORY_VRAM_BUDGET_MB = '5120'
+$env:VICTORY_CARD_ACCOUNTING = '1'
+$env:VICTORY_SOFT_VIEWS = 'copies'
+$env:VICTORY_SLOT_EVICT = '1'
+$env:VICTORY_SLOT_EVICT_PERCENT = '80'
+$env:VICTORY_ALLOCATOR_TRIM = '1'
+$env:VICTORY_ALLOCATOR_TRIM_S = '10'
+$env:VICTORY_BUDGET_PACK = '1'
 
 $params = @{
     Exe = $exe
@@ -82,8 +104,8 @@ Write-Host " PROJECT MARIANA: Launching GTA VI (40 FPS Ultimate)" -ForegroundCol
 Write-Host " Hardware: AMD Ryzen 5 6600H | RTX 3050 6GB | 16GB RAM" -ForegroundColor Yellow
 Write-Host " Profile: $(if ($SeriesS) { 'Xbox Series S (1080p target, 540p internal, No RT)' } else { 'Xbox Series X' })" -ForegroundColor Yellow
 Write-Host " Scaling: DLSS $Dlss + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
-Write-Host " Lighting: Clear Atmosphere + Crease Shadows + Specular" -ForegroundColor Yellow
-Write-Host " Streaming: 256MB/frame Texture Stage Budget" -ForegroundColor Yellow
+Write-Host " Memory: 5120MB VRAM Cap | LRU Eviction | Suballocator Trim" -ForegroundColor Yellow
+Write-Host " Render: Early-Z Rejection | Stage 2 Relay | Clear Atmosphere" -ForegroundColor Yellow
 Write-Host " Keys: F1 (Settings Menu), F3 (Stats Panel)" -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
