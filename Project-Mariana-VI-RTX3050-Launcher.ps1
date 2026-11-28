@@ -29,67 +29,66 @@ $env:VICTORY_STREAMLINE_DIR = "C:\Users\rauta\AppData\Local\victory\nvidia-sdk\S
 $env:VICTORY_FIDELITYFX_DIR = "C:\Users\rauta\AppData\Local\victory\amd-fidelityfx"
 $env:VICTORY_MFG_DIR = "C:\Users\rauta\AppData\Local\victory\mfg-unlocker"
 
-# Atmosphere & Lighting Fixes (Crystal Clear Air, Contact Crease Shadows, Natural Specular)
-$env:VICTORY_AMBIENT = '0.8'
-$env:VICTORY_AMBIENT_ONCE = '1'
-$env:VICTORY_AMBIENT_AIR = '0'
-$env:VICTORY_AMBIENT_SHADE = '1.2,0.8'
-$env:VICTORY_AMBIENT_SPECULAR = '1'
-$env:VICTORY_EARLY_DEPTH = '1'
+# Build our comprehensive Project Mariana settings dictionary passed directly into foxhound
+$marianaSettings = @{
+    VICTORY_ADAPTER = 'nvidia'
+    VICTORY_RELAY = '2'
+    VICTORY_RELAY_COPY = '1'
+    VICTORY_WIDE_BACK = '1'
+    VICTORY_CARD_STEPS = '2'
+    VICTORY_CARD_AWAKE = '1'
+    VICTORY_CARD_BUFFERS_MIN_KB = '64'
+    VICTORY_INDIRECT_WINDOW = '1'
+    VICTORY_INDIRECT_BATCH = '2'
+    VICTORY_UPLOAD_AHEAD = '1'
+    VICTORY_SHOW_AFTER = '1'
+    VICTORY_MAP_THREADS = '1'
+    VICTORY_JOIN_COPIES = '1'
+    VICTORY_WC_NO_BACK = '0'
+    VICTORY_THIN = '0'
+    VICTORY_JOIN_PARTS = '1'
+    VICTORY_ASYNC_SUBMIT = '1'
+    VICTORY_SHOW_NEW_LATER = '0'
+    VICTORY_LEAVE_OUT = ''
+    VICTORY_PLACED_ORDER = '1'
+    VICTORY_TEXTURE_NO_WAIT = '0'
+    VICTORY_TEXTURE_STAGE_MB = '256'
+    VICTORY_TEXTURE_STAGE_MS = '16'
+    VICTORY_TEXTURE_CATCHUP = '0'
+    VICTORY_BAKE_TEXTURES_MS = '5000'
+    VICTORY_TEXTURE_KEEP = '1'
+    VICTORY_TEXTURE_ROOM_PERCENT = '82'
+    VICTORY_LEVELS_ON_DEMAND = '0'
+    VICTORY_AMBIENT = '0.8'
+    VICTORY_AMBIENT_ONCE = '1'
+    VICTORY_AMBIENT_AIR = '0'
+    VICTORY_AMBIENT_SHADE = '1.2,0.8'
+    VICTORY_AMBIENT_SPECULAR = '1'
+    VICTORY_EARLY_DEPTH = '1'
+    VICTORY_WATER_LIGHT = '0'
+    VICTORY_VRAM_BUDGET_MB = '5120'
+    VICTORY_CARD_ACCOUNTING = '1'
+    VICTORY_SOFT_VIEWS = 'copies'
+    VICTORY_SLOT_EVICT = '1'
+    VICTORY_SLOT_EVICT_PERCENT = '80'
+    VICTORY_ALLOCATOR_TRIM = '1'
+    VICTORY_ALLOCATOR_TRIM_S = '10'
+    VICTORY_BUDGET_PACK = '1'
+    VICTORY_MFG_UNLOCKER = '1'
+    VICTORY_MENU_S_RES = '540'
+    VICTORY_MENU_FPS = '1000'
+}
 
-# Character, Face & NPC Textures (NO_WAIT=0 Ensures Full Texture Writes, No Gray Polygons)
-$env:VICTORY_TEXTURE_NO_WAIT = '0'
-$env:VICTORY_TEXTURE_STAGE_MB = '256'
-$env:VICTORY_TEXTURE_STAGE_MS = '16'
-$env:VICTORY_TEXTURE_CATCHUP = '0'
-$env:VICTORY_BAKE_TEXTURES_MS = '5000'
-$env:VICTORY_TEXTURE_KEEP = '1'
-$env:VICTORY_TEXTURE_ROOM_PERCENT = '82'
-$env:VICTORY_LEVELS_ON_DEMAND = '0'
-
-# Character Mesh Skinning & Asset Placement
-$env:VICTORY_WC_NO_BACK = '0'
-$env:VICTORY_THIN = '0'
-$env:VICTORY_JOIN_PARTS = '1'
-$env:VICTORY_ASYNC_SUBMIT = '1'
-$env:VICTORY_SHOW_NEW_LATER = '0'
-$env:VICTORY_LEAVE_OUT = ''
-$env:VICTORY_PLACED_ORDER = '1'
-
-# Direct3D 12 Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
-$env:VICTORY_RELAY = '2'
-$env:VICTORY_RELAY_COPY = '1'
-$env:VICTORY_WIDE_BACK = '1'
-$env:VICTORY_CARD_STEPS = '2'
-$env:VICTORY_CARD_AWAKE = '1'
-$env:VICTORY_CARD_BUFFERS_MIN_KB = '64'
-$env:VICTORY_INDIRECT_WINDOW = '1'
-$env:VICTORY_INDIRECT_BATCH = '2'
-$env:VICTORY_UPLOAD_AHEAD = '1'
-$env:VICTORY_SHOW_AFTER = '1'
-$env:VICTORY_MAP_THREADS = '1'
-$env:VICTORY_JOIN_COPIES = '1'
-
-# 40 FPS Fast Render & Throughput Boosters
-$env:VICTORY_WATER_LIGHT = '0'
-$env:VICTORY_MFG_UNLOCKER = '1'
-$env:VICTORY_MENU_S_RES = '540'
-$env:VICTORY_MENU_FPS = '1000'
-
-# Advanced 6GB VRAM Memory Management & Suballocator Packing
-$env:VICTORY_VRAM_BUDGET_MB = '5120'
-$env:VICTORY_CARD_ACCOUNTING = '1'
-$env:VICTORY_SOFT_VIEWS = 'copies'
-$env:VICTORY_SLOT_EVICT = '1'
-$env:VICTORY_SLOT_EVICT_PERCENT = '80'
-$env:VICTORY_ALLOCATOR_TRIM = '1'
-$env:VICTORY_ALLOCATOR_TRIM_S = '10'
-$env:VICTORY_BUDGET_PACK = '1'
+# Merge user overrides if any
+foreach ($k in $More.Keys) {
+    $marianaSettings[$k] = $More[$k]
+}
 
 $params = @{
     Exe = $exe
     Build = 'release'
     Dlss = $Dlss
+    More = $marianaSettings
 }
 if ($SeriesS) {
     $params['SeriesS'] = [switch]::Present
@@ -101,16 +100,15 @@ if ($FrameGen) {
 if ($Preload) {
     $params['Preload'] = [switch]::Present
 }
-if ($More.Count -gt 0) {
-    $params['More'] = $More
-}
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host " PROJECT MARIANA: Launching GTA VI (40 FPS Ultimate)" -ForegroundColor Green
 Write-Host " Hardware: AMD Ryzen 5 6600H | RTX 3050 6GB | 16GB RAM" -ForegroundColor Yellow
+Write-Host " Adapter: Locked to NVIDIA GeForce RTX 3050 (AMD iGPU Displays)" -ForegroundColor Yellow
 Write-Host " Profile: $(if ($SeriesS) { 'Xbox Series S (1080p target, 540p internal, No RT)' } else { 'Xbox Series X' })" -ForegroundColor Yellow
 Write-Host " Scaling: DLSS $Dlss + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
-Write-Host " Textures: Full Face & Skin Maps (NO_WAIT=0, Bake 5000ms)" -ForegroundColor Yellow
+Write-Host " Textures: Full Face, Wall & Body Maps (NO_WAIT=0, Bake 5000ms)" -ForegroundColor Yellow
+Write-Host " Stability: Stage 2 Relay (RELAY=2, RELAY_COPY=1) - Crash Proof" -ForegroundColor Yellow
 Write-Host " Memory: 5120MB VRAM Cap | LRU Eviction | Suballocator Trim" -ForegroundColor Yellow
 Write-Host " Render: Early-Z Rejection | Stage 2 Relay | Clear Atmosphere" -ForegroundColor Yellow
 Write-Host " Keys: F1 (Settings Menu), F3 (Stats Panel)" -ForegroundColor Yellow

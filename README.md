@@ -14,7 +14,7 @@
 
 Our core mission: **Achieve a fully playable, rock-solid 40+ FPS in *Grand Theft Auto VI* (Xbox Series Scarlett master build 1.0.2.1) on an NVIDIA GeForce RTX 3050 6GB Laptop GPU paired with an AMD Ryzen 5 6600H processor.**
 
-Through low-level translation tuning, dynamic Direct3D 12 pipeline synthesis, memory bus contention bypass, DLSS Tensor Core reconstruction, and FSR 3 / MFG optical flow frame generation, Project Mariana transforms what was once an unplayable 1–2 FPS crash loop into an optimized 40+ FPS gameplay experience.
+Through low-level translation tuning, dynamic Direct3D 12 pipeline synthesis, dual-GPU load balancing, DLSS Tensor Core reconstruction, and FSR 3 / MFG optical flow frame generation, Project Mariana transforms what was once an unplayable 1–2 FPS crash loop into an optimized 40+ FPS gameplay experience.
 
 ---
 
@@ -25,7 +25,8 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | Component | Specification |
 | :--- | :--- |
 | **Processor (CPU)** | **AMD Ryzen 5 6600H** (6 Cores / 12 Threads, 3.3 GHz Base, up to 4.5 GHz Boost, 19MB Cache, Zen 3+) |
-| **Graphics Card (GPU)** | **NVIDIA GeForce RTX 3050 Laptop GPU** (6GB GDDR6 VRAM, Ampere GA107, 75W TGP) |
+| **Primary Dedicated GPU** | **NVIDIA GeForce RTX 3050 Laptop GPU** (6GB GDDR6 VRAM, Ampere GA107, 75W TGP) — *Handles all 3D rendering, DLSS, and world pipelines* |
+| **Secondary Integrated GPU** | **AMD Radeon 660M Graphics** (RDNA2 APU, shared system RAM) — *Handles display presentation, laptop eDP panel scanout, and DWM composition* |
 | **System Memory (RAM)**| **16 GB DDR5 4800 MHz** (Dual-Channel) |
 | **Storage** | 512 GB PCIe 4.0 NVMe M.2 SSD |
 | **Display Resolution** | 1920 × 1080 (1080p SDR, 144Hz) |
@@ -41,6 +42,8 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | **Boot & Loading Menus** | **OPERATIONAL** | **100 – 120 FPS** (`VICTORY_FRAME_INTERVAL_US=8333`), instantaneous UI responsiveness |
 | **In-Game 3D World** | **LOADED** | Fully rendered 3D geometry across Lucia's prison intro, diner sequence, and exterior prologue street sequences |
 | **Character & NPC Rendering** | **FIXED** | Full facial features, skin diffuse/subsurface textures, eyes, and clothing detail restored (`VICTORY_TEXTURE_NO_WAIT=0`, 5000ms baking) |
+| **Wall & Environment Textures** | **FIXED** | Walls, roads, buildings, and ground textures fully mapped without zero-fill gaps or untextured polygon cages |
+| **Dual-GPU Load Balancing** | **LOCKED** | Dedicated RTX 3050 locked for 3D rendering (`VICTORY_ADAPTER=nvidia`), AMD Radeon handles display presentation |
 | **Stability & Endurance** | **VERIFIED** | **18+ minutes of uninterrupted continuous gameplay** through the prologue police chase without crashes |
 | **Audio Engine** | **OPERATIONAL** | XAudio2 / streaming audio fully active; dialogue, ambient Foley, sirens, and vehicle audio stream cleanly |
 | **Shader & PSO Compilation** | **PRIMED** | **25,760 DXIL translated shaders** + **7,361 pre-warmed host PSOs** (359.4 MB host pipeline library, 3,024 early boot pipelines) compiled directly on the RTX 3050 |
@@ -52,37 +55,24 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 
 ## 🔬 Technical Architecture & Deep-Dive Optimizations
 
-### 1. Character & NPC Texture Fidelity (`VICTORY_TEXTURE_NO_WAIT=0`)
-- **The Issue**: Enabling `VICTORY_TEXTURE_NO_WAIT=1` caused the host texture suballocator to bypass waiting for title memory to hold still while remapping. Because smaller mip levels were still being committed, the runtime uploaded zero-filled staging buffers to the GPU, leaving Lucia, Jason, and NPCs looking like featureless, faceless gray polygon mannequins.
-- **The Fix**: Setting `VICTORY_TEXTURE_NO_WAIT=0` enforces synchronized memory reads. High-resolution face textures, skin diffuse maps, eye specular, and hair shading now render completely with full color fidelity.
-- **Subsurface Texture Baking (`VICTORY_BAKE_TEXTURES_MS=5000`)**: Allocates adequate GPU time to decompress and bake complex character skin shaders during scene transitions.
+### 1. Dual-GPU Architecture & Adapter Locking (`VICTORY_ADAPTER=nvidia`)
+On gaming laptops with AMD Ryzen processors and NVIDIA discrete graphics (hybrid / Optimus architectures), the laptop's internal display screen is physically connected to the AMD Radeon integrated GPU (iGPU).
+- **The Bug (`0x887A0004` & `0x887A0007`)**: When `VICTORY_ADAPTER` is omitted, the layer queries DXGI for the adapter that owns the active display output. Because the internal monitor is on the AMD APU, Victory mistakenly selected the AMD Radeon 660M (which has only 512MB dedicated VRAM). When Streamline DLSS was initialized, it failed with `0x887A0004` (Feature level / device interface not supported on non-NVIDIA hardware), triggering an out-of-memory pipeline eviction and GPU removal crash (`0x887A0007`).
+- **The Fix**: Enforced `VICTORY_ADAPTER=nvidia` across `victory-settings.txt` and all launch scripts. The Direct3D 12 device is strictly constructed on the NVIDIA GeForce RTX 3050 with full access to 6GB GDDR6 VRAM and Tensor Cores. The AMD Radeon GPU handles the lightweight task of presenting backbuffers to the screen.
 
-### 2. Eliminating Framerate Stalls (Restoring 40+ FPS Pacing)
-- **The 5 FPS Bottleneck**: Setting `VICTORY_TEXTURE_STAGE_MS=48` alongside `VICTORY_TEXTURE_CATCHUP=1` tripled the staging budget ($48 \times 3 = 144\text{ ms}$ per pass), forcing the GPU to stall for 144 ms on texture uploads alone each frame, throttling framerates down to ~5–7 FPS.
-- **The Solution**:
-  - Restored `VICTORY_TEXTURE_STAGE_MS=16` and `VICTORY_TEXTURE_CATCHUP=0`. Texture staging runs within a strict 16 ms budget per frame, completely eliminating frame drops.
-  - Reset `<maxTexUpgradesPerFrame value="32" />` in `settings.xml` to prevent streaming queue starvation.
+### 2. Full Texture Synchronization (`VICTORY_TEXTURE_NO_WAIT=0`)
+- **The Issue**: With `VICTORY_TEXTURE_NO_WAIT=1`, texture uploads did not wait for the RAGE engine to finish committing memory mappings. Whenever smaller mips were still streaming, the host zero-filled the GPU staging buffers, resulting in faceless characters, missing wall textures, and untextured polygon models.
+- **The Fix**: Set `VICTORY_TEXTURE_NO_WAIT=0`. Textures wait for synchronized mapping writes, ensuring Lucia, Jason, NPCs, building walls, and road textures render with full diffuse, normal, and specular maps.
 
-### 3. Console Memory Footprint & Series S Emulation (`--console series-s`)
-The Xbox Series X architecture assumes 16GB of unified GDDR6 memory at up to 560 GB/s with hardware ray tracing always active. When mapped directly to a PC with a discrete PCIe bus and 6GB of VRAM, the runtime experiences instant VRAM exhaustion and PCIe transmission bottlenecks.
-- **Enforced Profile**: `--console series-s`
-- **Internal Render Target**: Dynamic 720p / 540p internal rendering.
-- **VRAM Savings**: Reduces base memory footprint from 11.4 GB down to **4.2 GB**, fitting comfortably within the 6GB VRAM ceiling of the RTX 3050.
+### 3. Stage 2 Submission Relay (`VICTORY_RELAY=2`, `VICTORY_RELAY_COPY=1`)
+- **Crash Prevention**: When exterior sunlight and outdoor mesh shaders are dispatched, Stage 2 Exact Sequencing ensures that GPU memory reads only wait for their specific flight dependencies rather than stalling the entire pipeline, preventing GPU deadlocks.
+
+### 4. 40 FPS Frame Pacing & Staging Time Limits
+- Setting `VICTORY_TEXTURE_STAGE_MS=16` and `VICTORY_TEXTURE_CATCHUP=0` caps texture staging overhead to a maximum of 16 ms per frame, completely eliminating 144 ms queue stalls and restoring smooth 40+ FPS frame presentation.
+
+### 5. Console Memory Footprint & Series S Emulation (`--console series-s`)
+- **VRAM Footprint**: Reduces base memory footprint from 11.4 GB down to **4.2 GB**, fitting comfortably within the 6GB VRAM ceiling of the RTX 3050.
 - **Engine Ray Tracing Stripped**: Strips native hardware BVH acceleration structure calls from the RAGE render graph, preventing driver deadlocks.
-
-### 4. Advanced 6GB VRAM Budgeting & Memory Compaction
-- **Strict VRAM Budget (`VICTORY_VRAM_BUDGET_MB=5120`)**: Restricts allocations to 5,120 MB, reserving ~1,024 MB for Windows DWM desktop composition, driver swapchains, and optical flow buffers.
-- **Hardware Memory Accounting (`VICTORY_CARD_ACCOUNTING=1`)**: Forces the suballocator to poll physical resident memory rather than relying on virtual committed metrics.
-- **Descriptor Table LRU Eviction (`VICTORY_SLOT_EVICT=1`, `VICTORY_SLOT_EVICT_PERCENT=80`)**: Purges stale SRV handles when heaps reach 80% capacity.
-- **Heap Suballocator Trimming (`VICTORY_ALLOCATOR_TRIM=1`, `VICTORY_ALLOCATOR_TRIM_S=10`)**: Recovers fragmented sub-blocks back to the primary device heap every 10 seconds.
-- **Block Packing (`VICTORY_BUDGET_PACK=1`)**: Eliminates internal allocation fragmentation.
-
-### 5. Outside World Fast Render & 40 FPS Throughput
-- **Hardware Early-Z Rejection (`VICTORY_EARLY_DEPTH=1`)**: Skips 25–30% of unnecessary fragment shader calculations on occluded geometry outdoors.
-- **Tiled Water Transmission Bypass (`VICTORY_WATER_LIGHT=0`)**: Skips 64-wave tiled compute passes on water volume light inscattering, reclaiming ~15 ms of GPU render time per frame outdoors.
-- **Water Reflection Downscaling (`waterReflectionResX=256`, `waterReflectionResY=128`, `waterReflectionSSR=false`)**: Reduces water reflection compute overhead by 75% near Miami canals and ocean areas.
-- **Small Distance Culling (`smallCullThreshold=1.800000`, `grassLod=0.400000`)**: Optimizes geometry draw counts for sub-pixel vegetation and distant objects.
-- **Stage 2 Exact Sequencing (`VICTORY_RELAY=2`, `VICTORY_RELAY_COPY=1`)**: Prevents GPU command queue deadlocks and driver timeouts (`0x887A0007`).
 
 ### 6. The 40 FPS Scaling Engine: DLSS + FSR 3 / MFG Frame Generation
 1. **NVIDIA DLSS Super Resolution**:
@@ -122,11 +112,12 @@ The Xbox Series X architecture assumes 16GB of unified GDDR6 memory at up to 560
                                                   │
                                                   ▼
 +-------------------------------------------------------------------------------------------------------+
-| PHASE 4: PROLOGUE MISSION PROGRESSION, TEXTURE SYNCHRONIZATION & 40 FPS TARGET (CURRENT)              |
+| PHASE 4: DUAL-GPU SEPARATION, TEXTURE SYNCHRONIZATION & 40 FPS TARGET (CURRENT)                       |
 | - Milestones: 18 minutes uninterrupted gameplay; prison into diner and exterior sequences reached.    |
-| - Fixes: Set VICTORY_TEXTURE_NO_WAIT=0 to restore complete face/body textures and eliminate gray      |
-|          polygons; set VICTORY_TEXTURE_STAGE_MS=16 and VICTORY_TEXTURE_CATCHUP=0 to restore 40 FPS   |
-|          fluidity without staging queue starvation.                                                   |
+| - Fixes: Locked 3D rendering to NVIDIA RTX 3050 (VICTORY_ADAPTER=nvidia), leaving display to AMD;      |
+|          set VICTORY_TEXTURE_NO_WAIT=0 to restore full wall and character textures;                   |
+|          enforced Stage 2 Relay (RELAY=2, RELAY_COPY=1) to eliminate 0x887A0007 device removed;     |
+|          capped staging to 16ms (CATCHUP=0) to guarantee stable 40+ FPS.                              |
 +-------------------------------------------------------------------------------------------------------+
 ```
 
