@@ -18,14 +18,14 @@ set "VICTORY_FIDELITYFX_DIR=C:\Users\rauta\AppData\Local\victory\amd-fidelityfx"
 set "VICTORY_MFG_DIR=C:\Users\rauta\AppData\Local\victory\mfg-unlocker"
 
 :: 2. Outside World Lighting & Atmosphere (Natural, Clear, Grounded Shadows)
-set VICTORY_AMBIENT=0.75
+set VICTORY_AMBIENT=0.8
 set VICTORY_AMBIENT_ONCE=1
 set VICTORY_AMBIENT_AIR=0
 set VICTORY_AMBIENT_SHADE=1.2,0.8
 set VICTORY_AMBIENT_SPECULAR=1
 set VICTORY_EARLY_DEPTH=1
 
-:: 3. Character, NPC & Outside Asset Streaming
+:: 3. Character, NPC & Outside Asset Streaming (Eliminates Low-Poly Cages & Fast Pop-in)
 set VICTORY_WC_NO_BACK=0
 set VICTORY_THIN=0
 set VICTORY_JOIN_PARTS=1
@@ -33,7 +33,7 @@ set VICTORY_ASYNC_SUBMIT=1
 set VICTORY_SHOW_NEW_LATER=0
 set VICTORY_LEAVE_OUT=
 set VICTORY_TEXTURE_NO_WAIT=0
-set VICTORY_TEXTURE_STAGE_MS=48
+set VICTORY_TEXTURE_STAGE_MB=256
 set VICTORY_BAKE_TEXTURES_MS=5000
 
 :: 4. Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
@@ -49,7 +49,7 @@ set VICTORY_UPLOAD_AHEAD=1
 set VICTORY_SHOW_AFTER=1
 set VICTORY_MAP_THREADS=1
 
-:: 5. Performance: Skip Heavy Water Volumetrics (~15 ms GPU Time Saved)
+:: 5. Performance Boosters: Skip Tiled Water Transmission (~15 ms GPU Time Saved)
 set VICTORY_WATER_LIGHT=0
 
 :: 6. DLSS Tensor Core Upscaling (540p -> 1080p)
@@ -61,7 +61,7 @@ set VICTORY_MENU_S_RES=540
 set VICTORY_FSR_FRAMEGEN=1
 set VICTORY_FRAMEGEN_X=2
 set VICTORY_MFG_UNLOCKER=1
-set VICTORY_TEXTURE_ROOM_PERCENT=80
+set VICTORY_TEXTURE_ROOM_PERCENT=82
 
 :: 8. VRAM Management (6GB VRAM Budget)
 set VICTORY_SOFT_VIEWS=copies

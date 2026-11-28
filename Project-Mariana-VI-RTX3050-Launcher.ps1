@@ -29,8 +29,8 @@ $env:VICTORY_STREAMLINE_DIR = "C:\Users\rauta\AppData\Local\victory\nvidia-sdk\S
 $env:VICTORY_FIDELITYFX_DIR = "C:\Users\rauta\AppData\Local\victory\amd-fidelityfx"
 $env:VICTORY_MFG_DIR = "C:\Users\rauta\AppData\Local\victory\mfg-unlocker"
 
-# Atmosphere & Lighting Fixes (Crystal Clear Air, Contact Crease Shadows)
-$env:VICTORY_AMBIENT = '0.75'
+# Atmosphere & Lighting Fixes (Crystal Clear Air, Contact Crease Shadows, Natural Specular)
+$env:VICTORY_AMBIENT = '0.8'
 $env:VICTORY_AMBIENT_ONCE = '1'
 $env:VICTORY_AMBIENT_AIR = '0'
 $env:VICTORY_AMBIENT_SHADE = '1.2,0.8'
@@ -45,7 +45,7 @@ $env:VICTORY_ASYNC_SUBMIT = '1'
 $env:VICTORY_SHOW_NEW_LATER = '0'
 $env:VICTORY_LEAVE_OUT = ''
 $env:VICTORY_TEXTURE_NO_WAIT = '0'
-$env:VICTORY_TEXTURE_STAGE_MS = '48'
+$env:VICTORY_TEXTURE_STAGE_MB = '256'
 $env:VICTORY_BAKE_TEXTURES_MS = '5000'
 
 # Stability & Relay Sequencing (Stage 2 Exact Sequencing - Prevents 0x887A0007 Crash)
@@ -82,7 +82,8 @@ Write-Host " PROJECT MARIANA: Launching GTA VI (40 FPS Ultimate)" -ForegroundCol
 Write-Host " Hardware: AMD Ryzen 5 6600H | RTX 3050 6GB | 16GB RAM" -ForegroundColor Yellow
 Write-Host " Profile: $(if ($SeriesS) { 'Xbox Series S (1080p target, 540p internal, No RT)' } else { 'Xbox Series X' })" -ForegroundColor Yellow
 Write-Host " Scaling: DLSS $Dlss + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
-Write-Host " Fixes: Full Decals, Ambient Occlusion, Specular Reflections" -ForegroundColor Yellow
+Write-Host " Lighting: Clear Atmosphere + Crease Shadows + Specular" -ForegroundColor Yellow
+Write-Host " Streaming: 256MB/frame Texture Stage Budget" -ForegroundColor Yellow
 Write-Host " Keys: F1 (Settings Menu), F3 (Stats Panel)" -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
