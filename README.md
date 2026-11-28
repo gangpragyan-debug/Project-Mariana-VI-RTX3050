@@ -40,52 +40,49 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | :--- | :---: | :--- |
 | **Boot & Loading Menus** | **OPERATIONAL** | **100 – 120 FPS** (`VICTORY_FRAME_INTERVAL_US=8333`), instantaneous UI responsiveness |
 | **In-Game 3D World** | **LOADED** | Fully rendered 3D geometry across Lucia's prison intro, diner sequence, and exterior prologue street sequences |
+| **Character & NPC Rendering** | **FIXED** | Full facial features, skin diffuse/subsurface textures, eyes, and clothing detail restored (`VICTORY_TEXTURE_NO_WAIT=0`, 5000ms baking) |
 | **Stability & Endurance** | **VERIFIED** | **18+ minutes of uninterrupted continuous gameplay** through the prologue police chase without crashes |
 | **Audio Engine** | **OPERATIONAL** | XAudio2 / streaming audio fully active; dialogue, ambient Foley, sirens, and vehicle audio stream cleanly |
 | **Shader & PSO Compilation** | **PRIMED** | **25,760 DXIL translated shaders** + **7,361 pre-warmed host PSOs** (359.4 MB host pipeline library, 3,024 early boot pipelines) compiled directly on the RTX 3050 |
 | **Lighting Refinement** | **OPTIMIZED** | Screen-space ambient occlusion, contact crease shading, and specular reflections active; atmospheric fog injection disabled |
-| **Texture & Asset Streaming** | **ULTRA-OPTIMIZED** | **96 upgrades/frame** (up from 32), **512MB staging pool**, DirectStorage with 6 worker threads and placed asset ordering |
 | **Memory Efficiency** | **OPTIMIZED** | Strict 5120 MB VRAM ceiling, LRU descriptor eviction at 80% capacity, automated 10-second suballocator heap trimming |
-| **Target In-Game Performance** | **ACTIVE** | **40+ FPS Target Outdoors** (via DLSS Performance 540p internal rendering + 2X FSR 3 Frame Generation) |
+| **Target In-Game Performance** | **ACTIVE** | **40+ FPS Target** (via DLSS Performance 540p internal rendering + 2X FSR 3 Frame Generation) |
 
 ---
 
 ## 🔬 Technical Architecture & Deep-Dive Optimizations
 
-### 1. Console Memory Footprint & Series S Emulation (`--console series-s`)
+### 1. Character & NPC Texture Fidelity (`VICTORY_TEXTURE_NO_WAIT=0`)
+- **The Issue**: Enabling `VICTORY_TEXTURE_NO_WAIT=1` caused the host texture suballocator to bypass waiting for title memory to hold still while remapping. Because smaller mip levels were still being committed, the runtime uploaded zero-filled staging buffers to the GPU, leaving Lucia, Jason, and NPCs looking like featureless, faceless gray polygon mannequins.
+- **The Fix**: Setting `VICTORY_TEXTURE_NO_WAIT=0` enforces synchronized memory reads. High-resolution face textures, skin diffuse maps, eye specular, and hair shading now render completely with full color fidelity.
+- **Subsurface Texture Baking (`VICTORY_BAKE_TEXTURES_MS=5000`)**: Allocates adequate GPU time to decompress and bake complex character skin shaders during scene transitions.
+
+### 2. Eliminating Framerate Stalls (Restoring 40+ FPS Pacing)
+- **The 5 FPS Bottleneck**: Setting `VICTORY_TEXTURE_STAGE_MS=48` alongside `VICTORY_TEXTURE_CATCHUP=1` tripled the staging budget ($48 \times 3 = 144\text{ ms}$ per pass), forcing the GPU to stall for 144 ms on texture uploads alone each frame, throttling framerates down to ~5–7 FPS.
+- **The Solution**:
+  - Restored `VICTORY_TEXTURE_STAGE_MS=16` and `VICTORY_TEXTURE_CATCHUP=0`. Texture staging runs within a strict 16 ms budget per frame, completely eliminating frame drops.
+  - Reset `<maxTexUpgradesPerFrame value="32" />` in `settings.xml` to prevent streaming queue starvation.
+
+### 3. Console Memory Footprint & Series S Emulation (`--console series-s`)
 The Xbox Series X architecture assumes 16GB of unified GDDR6 memory at up to 560 GB/s with hardware ray tracing always active. When mapped directly to a PC with a discrete PCIe bus and 6GB of VRAM, the runtime experiences instant VRAM exhaustion and PCIe transmission bottlenecks.
 - **Enforced Profile**: `--console series-s`
 - **Internal Render Target**: Dynamic 720p / 540p internal rendering.
 - **VRAM Savings**: Reduces base memory footprint from 11.4 GB down to **4.2 GB**, fitting comfortably within the 6GB VRAM ceiling of the RTX 3050.
 - **Engine Ray Tracing Stripped**: Strips native hardware BVH acceleration structure calls from the RAGE render graph, preventing driver deadlocks.
 
-### 2. High-Throughput Texture Streaming & DirectStorage Asset Loading
-To maintain fluid asset streaming at high speeds outdoors:
-- **Max Texture Upgrades Per Frame (`maxTexUpgradesPerFrame=96`)**: Tripled the upgrade ceiling from 32 to 96 in `settings.xml`, eliminating blurry texture pop-in during exterior driving.
-- **Expanded Staging Buffer (`VICTORY_TEXTURE_STAGE_MB=512`, `VICTORY_TEXTURE_STAGE_MS=48`)**: 512 MB staging buffer with 48 ms per-frame upload windows rapidly drains texture queues.
-- **Non-Blocking Texture Uploads (`VICTORY_TEXTURE_NO_WAIT=1`, `VICTORY_TEXTURE_AWAY_MS=0`)**: Uploads textures immediately without stalling on title memory synchronization.
-- **DirectStorage Thread Pool (`VICTORY_DSTORAGE_STAGING_MB=512`, `VICTORY_DSTORAGE_WORKERS=6`)**: Uses 6 parallel decompression workers mapped to the Ryzen 5 6600H CPU cores.
-- **Placed Asset Ordering (`VICTORY_PLACED_ORDER=1`)**: Sorts asset instancing queues to eliminate micro-stutters when transitioning between exterior zones.
-- **Cache Retention (`VICTORY_TEXTURE_KEEP=1`)**: Retains resident street and building textures across camera turns.
-
-### 3. Advanced 6GB VRAM Budgeting & Memory Compaction
+### 4. Advanced 6GB VRAM Budgeting & Memory Compaction
 - **Strict VRAM Budget (`VICTORY_VRAM_BUDGET_MB=5120`)**: Restricts allocations to 5,120 MB, reserving ~1,024 MB for Windows DWM desktop composition, driver swapchains, and optical flow buffers.
 - **Hardware Memory Accounting (`VICTORY_CARD_ACCOUNTING=1`)**: Forces the suballocator to poll physical resident memory rather than relying on virtual committed metrics.
 - **Descriptor Table LRU Eviction (`VICTORY_SLOT_EVICT=1`, `VICTORY_SLOT_EVICT_PERCENT=80`)**: Purges stale SRV handles when heaps reach 80% capacity.
 - **Heap Suballocator Trimming (`VICTORY_ALLOCATOR_TRIM=1`, `VICTORY_ALLOCATOR_TRIM_S=10`)**: Recovers fragmented sub-blocks back to the primary device heap every 10 seconds.
 - **Block Packing (`VICTORY_BUDGET_PACK=1`)**: Eliminates internal allocation fragmentation.
 
-### 4. Outside World Fast Render & 40 FPS Throughput
+### 5. Outside World Fast Render & 40 FPS Throughput
 - **Hardware Early-Z Rejection (`VICTORY_EARLY_DEPTH=1`)**: Skips 25–30% of unnecessary fragment shader calculations on occluded geometry outdoors.
 - **Tiled Water Transmission Bypass (`VICTORY_WATER_LIGHT=0`)**: Skips 64-wave tiled compute passes on water volume light inscattering, reclaiming ~15 ms of GPU render time per frame outdoors.
 - **Water Reflection Downscaling (`waterReflectionResX=256`, `waterReflectionResY=128`, `waterReflectionSSR=false`)**: Reduces water reflection compute overhead by 75% near Miami canals and ocean areas.
 - **Small Distance Culling (`smallCullThreshold=1.800000`, `grassLod=0.400000`)**: Optimizes geometry draw counts for sub-pixel vegetation and distant objects.
-- **Indirect Batching (`VICTORY_INDIRECT_BATCH=2`, `VICTORY_INDIRECT_WINDOW=1`)**: Batches multiple indirect draw/dispatch calls into single GPU transfers.
-- **Process Scheduling (`VICTORY_PROCESS_PRIORITY=above_normal`)**: Elevates thread priority against background operating system tasks.
-
-### 5. Crystal Clear Atmospheric Rendering (`VICTORY_AMBIENT_AIR=0`)
-- **Zero Fog Injection**: Disabled air inscattering injection (`VICTORY_AMBIENT_AIR=0`), restoring crystal clear visibility across Vice City's skyline and streets.
-- **Contact Grounding (`VICTORY_AMBIENT_SHADE=1.2,0.8`, `VICTORY_AMBIENT_SPECULAR=1`)**: Adds screen-space contact crease shadows and specular roughness highlights to ground vehicles and characters naturally into the scene.
+- **Stage 2 Exact Sequencing (`VICTORY_RELAY=2`, `VICTORY_RELAY_COPY=1`)**: Prevents GPU command queue deadlocks and driver timeouts (`0x887A0007`).
 
 ### 6. The 40 FPS Scaling Engine: DLSS + FSR 3 / MFG Frame Generation
 1. **NVIDIA DLSS Super Resolution**:
@@ -125,10 +122,11 @@ To maintain fluid asset streaming at high speeds outdoors:
                                                   │
                                                   ▼
 +-------------------------------------------------------------------------------------------------------+
-| PHASE 4: OUTSIDE WORLD STREAMING, 96 UPGRADES & 40+ FPS PROFILE (CURRENT)                             |
-| - Milestones: 18 minutes uninterrupted gameplay; high-speed exterior police chase achieved.           |
-| - Enhancements: Raised maxTexUpgradesPerFrame to 96, 512MB staging pool, DirectStorage workers,       |
-|                 Early-Z rejection, water reflection downscaling, and DLSS + FSR 3 Frame Generation.    |
+| PHASE 4: PROLOGUE MISSION PROGRESSION, TEXTURE SYNCHRONIZATION & 40 FPS TARGET (CURRENT)              |
+| - Milestones: 18 minutes uninterrupted gameplay; prison into diner and exterior sequences reached.    |
+| - Fixes: Set VICTORY_TEXTURE_NO_WAIT=0 to restore complete face/body textures and eliminate gray      |
+|          polygons; set VICTORY_TEXTURE_STAGE_MS=16 and VICTORY_TEXTURE_CATCHUP=0 to restore 40 FPS   |
+|          fluidity without staging queue starvation.                                                   |
 +-------------------------------------------------------------------------------------------------------+
 ```
 

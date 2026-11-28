@@ -44,7 +44,7 @@
     <texLodScale_SLOD3 value="16.000000" />
     <texLodScale_SLOD4 value="32.000000" />
     <smallCullThreshold value="1.800000" />
-    <maxTexUpgradesPerFrame value="96" />
+    <maxTexUpgradesPerFrame value="32" />
     <lensFlaresScreenResDivExponent value="2" />
     <motionBlur value="false" />
     <motionBlurLimit value="16.000000" />
