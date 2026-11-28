@@ -42,7 +42,7 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 | **In-Game 3D World** | **LOADED** | Fully rendered 3D geometry across Lucia's prison intro, diner sequence, and exterior prologue street sequences |
 | **Stability & Endurance** | **VERIFIED** | **18+ minutes of uninterrupted continuous gameplay** through the prologue police chase without crashes |
 | **Audio Engine** | **OPERATIONAL** | XAudio2 / streaming audio fully active; dialogue, ambient Foley, sirens, and vehicle audio stream cleanly |
-| **Shader & PSO Compilation** | **PRIMED** | **25,694 DXIL translated shaders** + **2,859 pre-warmed host PSOs** compiled directly on the RTX 3050 |
+| **Shader & PSO Compilation** | **PRIMED** | **25,760 DXIL translated shaders** + **7,361 pre-warmed host PSOs** (359 MB host pipeline library, 3,024 early boot pipelines) compiled directly on the RTX 3050 |
 | **Lighting Refinement** | **IN PROGRESS** | Screen-space ambient occlusion, contact crease shading, and specular reflections active; solar radiance balancing ongoing |
 | **Target In-Game Performance** | **ACTIVE** | **40+ FPS Target** (via DLSS Performance 540p internal rendering + 2X FSR 3 Frame Generation) |
 
