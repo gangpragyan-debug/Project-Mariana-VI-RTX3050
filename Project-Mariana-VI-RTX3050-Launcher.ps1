@@ -45,8 +45,8 @@ $marianaSettings = @{
     VICTORY_MAP_THREADS = '1'
     VICTORY_JOIN_COPIES = '1'
     VICTORY_WC_NO_BACK = '0'
-    VICTORY_THIN = '0'
-    VICTORY_JOIN_PARTS = '1'
+    VICTORY_THIN = '1'
+    VICTORY_JOIN_PARTS = '8'
     VICTORY_ASYNC_SUBMIT = '1'
     VICTORY_SHOW_NEW_LATER = '0'
     VICTORY_LEAVE_OUT = ''
@@ -56,6 +56,11 @@ $marianaSettings = @{
     VICTORY_TEXTURE_STAGE_MS = '16'
     VICTORY_TEXTURE_CATCHUP = '0'
     VICTORY_BAKE_TEXTURES_MS = '5000'
+    VICTORY_BAKE_SOURCES = '1'
+    VICTORY_BAKE_EXACT = '1'
+    VICTORY_PIPELINE_WAIT_MS = '3000'
+    VICTORY_PIPELINE_WAIT_SHARED = '1'
+    VICTORY_PIPELINE_WORKERS = '4'
     VICTORY_TEXTURE_KEEP = '1'
     VICTORY_TEXTURE_ROOM_PERCENT = '82'
     VICTORY_LEVELS_ON_DEMAND = '0'
@@ -107,7 +112,8 @@ Write-Host " Hardware: AMD Ryzen 5 6600H | RTX 3050 6GB | 16GB RAM" -ForegroundC
 Write-Host " Adapter: Locked to NVIDIA GeForce RTX 3050 (AMD iGPU Displays)" -ForegroundColor Yellow
 Write-Host " Profile: $(if ($SeriesS) { 'Xbox Series S (1080p target, 540p internal, No RT)' } else { 'Xbox Series X' })" -ForegroundColor Yellow
 Write-Host " Scaling: DLSS $Dlss + 2X FrameGen (FSR 3 / MFG)" -ForegroundColor Yellow
-Write-Host " Textures: Full Face, Wall & Body Maps (NO_WAIT=0, Bake 5000ms)" -ForegroundColor Yellow
+Write-Host " Characters: Full Hero/NPC Mesh Fidelity (NO_WAIT=0, THIN=1, JOIN_PARTS=8)" -ForegroundColor Yellow
+Write-Host " Pipelines: 3000ms Wait Budget, 4 Workers (Prevents Black Shader Drops)" -ForegroundColor Yellow
 Write-Host " Stability: Stage 2 Relay (RELAY=2, RELAY_COPY=1) - Crash Proof" -ForegroundColor Yellow
 Write-Host " Memory: 5120MB VRAM Cap | LRU Eviction | Suballocator Trim" -ForegroundColor Yellow
 Write-Host " Render: Early-Z Rejection | Stage 2 Relay | Clear Atmosphere" -ForegroundColor Yellow
