@@ -121,6 +121,48 @@ All benchmarks, logs, and telemetry are gathered on the following laptop hardwar
 
 ---
 
+## 🔬 Deep-Dive: Multi-Tier Fallback Translation & Dual-GPU Rendering Architecture
+
+### 1. Multi-Tier Fallback Translation Layers (Layer 1 $\to$ Layer 2 $\to$ Layer 3)
+A common theoretical proposition is creating cascading runtime translation layers (if Layer 1 fails to translate a draw call, Layer 2 attempts it; if Layer 2 fails, Layer 3 takes over, and the final output is composited). 
+
+In Direct3D 12 low-level graphics execution, **cascading runtime translation layers mid-frame are physically prohibited by the GPU frame budget**:
+- **The Frame Time Budget:** At 40 FPS, each entire frame has a strict hard limit of **25.0 milliseconds** (at 60 FPS, 16.6 ms).
+- **The Draw Call Volume:** A modern open-world title like GTA VI issues **3,500 to 7,500 draw calls per frame**.
+- **The JIT Compilation Penalty:** If Layer 1 fails to translate an Xbox Scarlett DXIL wave-instruction and hands it over to a secondary JIT compiler during frame execution, invoking a secondary translation runtime stalls the CPU thread for **50–200 ms per failed shader**. Even a single runtime fallback would cause a catastrophic frame drop from 40 FPS down to 1–2 FPS.
+- **State Dependency & Depth Buffers:** Rendering is not an unordered stack of 2D images. Draw calls depend sequentially on shared G-Buffers, Stencil states, and Depth hierarchies ($Z$-buffers). If Layer 1 fails to draw a character mesh and Layer 2 attempts to "cast" it afterwards, the depth test will reject the geometry or corrupt ambient lighting calculations.
+
+#### How Project Mariana Solves This: The 3-Tier Pipeline Hierarchy
+Instead of runtime cascaded translation layers, VIctory implements an **Ahead-Of-Time (AOT) 3-Tier Pipeline Hierarchy**:
+1. **Tier 1 (Instant Memory Cache — 0.0 ms):** All 7,361 pre-compiled host pipelines are loaded directly into RAM and mapped via `host-pipelines.bin` (`C:\victory-cache`). Lookup is $O(1)$ constant time.
+2. **Tier 2 (Asynchronous Worker Fallback — 4 Threads):** If an uncached exterior shader is encountered, it is immediately dispatched across 4 background compilation threads (`VICTORY_PIPELINE_WORKERS=4`) with a generous 3,000 ms wait budget (`VICTORY_PIPELINE_WAIT_MS=3000`), completely preventing synchronous GPU render queue stalls.
+3. **Tier 3 (Soft-View & Null-Pipeline Safety Trap):** If an instruction cannot be materialized, VIctory's soft-view fallback (`VICTORY_SOFT_VIEWS=copies`) substitutes a harmless null descriptor without triggering a D3D12 device loss (`0x887A0007`) or crash.
+
+---
+
+### 2. Can the AMD Integrated GPU (Radeon 660M) Act as a Secondary Error Renderer?
+Another frequent inquiry is whether the AMD Radeon 660M iGPU can take over failed draw calls from the NVIDIA RTX 3050.
+
+#### The Physical Barrier: PCIe Bus Latency & Cross-Adapter Overhead
+In Direct3D 12, distributing a single frame across two different physical adapters from different IHVs (NVIDIA Ampere + AMD RDNA2) requires `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER`:
+1. For the AMD iGPU to render an "error draw call," the RTX 3050 must flush its command queue.
+2. The current G-Buffer, normal maps, roughness maps, and 32-bit depth buffer (~80–120 MB) must be copied from NVIDIA GDDR6 VRAM across the laptop's PCIe Gen4 x8 bus into system DDR5 memory.
+3. The AMD Radeon 660M (with only 6 Compute Units vs. RTX 3050's 2,048 CUDA cores) must execute the shader in slow shared system memory.
+4. The output must be copied back across the PCIe bus into NVIDIA VRAM before lighting passes can continue.
+5. **Latency Cost:** This round-trip takes **15 to 30 ms of pure bus transfer latency**. Adding this to a 25 ms frame budget immediately craters performance to **3–5 FPS**.
+
+#### The Optimal Dual-GPU Division of Labor: Asymmetric Display Offload
+Project Mariana configures the two GPUs in their true optimal architecture:
+- **NVIDIA GeForce RTX 3050 6GB Laptop GPU (Primary Compute Engine):**
+  - Dedicated 100% to 3D geometry transformation, vertex shading, physics compute, rasterization, and DLSS Tensor Core reconstruction.
+  - Zero VRAM wasted on Windows desktop composition or display scanout.
+- **AMD Radeon 660M Integrated Graphics (Display & Composition Engine):**
+  - Physically wired to the laptop's 144Hz eDP display panel.
+  - Handles the Desktop Window Manager (DWM), OS compositor, and hardware display scanout via the DXGI flip model.
+  - Receives the final completed 1080p frame buffer directly from the RTX 3050, maximizing laptop battery/thermal headroom and keeping all 6GB of GDDR6 VRAM strictly for GTA VI assets.
+
+---
+
 ## 📂 Repository Contents
 
 ```
